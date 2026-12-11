@@ -9,6 +9,8 @@ const State = {
     isLooping: true,
     isDesynced: false,
     isOffset: true,           // NEW: Offset mode - staggered transitions
+    isShuffling: false,
+    shuffleSeed: 0,
     scalingMode: 'native',
     overlayTimeouts: {},
     gridConfig: { cols: 2, rows: 2 },

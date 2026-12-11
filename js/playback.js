@@ -167,12 +167,34 @@ function advanceSlotIndex(index) {
     updateIndividualDisplay(index);
 }
 
+function shuffledIndex(slotIndex, position) {
+    const slot = State.imageSlots[slotIndex];
+    const n = slot.images.length;
+
+    // Build the order once, and rebuild only if the seed or image count changes
+    if (slot.orderSeed !== State.shuffleSeed || slot.order.length !== n) {
+        let s = (State.shuffleSeed + slotIndex * 7919) % 2147483646 + 1;
+        const rand = () => (s = s * 48271 % 2147483647) / 2147483647;
+
+        slot.order = [...Array(n).keys()];
+        for (let i = n - 1; i > 0; i--) {
+            const j = Math.floor(rand() * (i + 1));
+            [slot.order[i], slot.order[j]] = [slot.order[j], slot.order[i]];
+        }
+        slot.orderSeed = State.shuffleSeed;
+    }
+    return slot.order[position % n];
+}
+
 function showImage(slotIndex, imageIndex) {
     const slot = State.imageSlots[slotIndex];
     if (!slot || !slot.loaded || slot.images.length === 0) return;
     
     const img = document.getElementById(`image-${slotIndex}`);
-    const actualIndex = imageIndex % slot.images.length;
+    const actualIndex = State.isShuffling
+    ? shuffledIndex(slotIndex, imageIndex)
+    : imageIndex % slot.images.length;
+
     img.src = slot.images[actualIndex].url;
     
     if (State.isDesynced || State.isOffset) {
@@ -255,6 +277,20 @@ function toggleLoop() {
     State.isLooping = !State.isLooping;
     document.getElementById('loopBtn').classList.toggle('active', State.isLooping);
     showToast(`Loop: ${State.isLooping ? 'ON' : 'OFF'}`);
+}
+
+function toggleShuffle() {
+    State.isShuffling = !State.isShuffling;
+    document.getElementById('shuffleBtn').classList.toggle('active', State.isShuffling);
+
+    if (State.isShuffling) State.shuffleSeed = Math.floor(Math.random() * 2147483646);
+
+    // Redraw right away in the new order
+    State.imageSlots.forEach((slot, i) => {
+        showImage(i, State.isDesynced || State.isOffset ? slot.currentIndex : State.masterIndex);
+    });
+
+    showToast(`Shuffle: ${State.isShuffling ? 'ON' : 'OFF'}`);
 }
 
 // Logarithmic slider conversion functions
